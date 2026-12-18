@@ -1,14 +1,16 @@
-# 🔊 Text to Voice
+# 🎙️ Voice to Text
 
-Convert text into natural-sounding speech in 14 languages, including **Hindi, Telugu, Tamil, Bengali** and more.
+Convert speech to text from audio files or live microphone recordings using **OpenAI Whisper** (via `faster-whisper`).
 
 ## Features
-- Type text **or** upload a `.txt` file
-- 14 languages (10 Indian + 4 foreign)
-- English accents: Indian, American, British, Australian
-- Normal / slow speed
-- Play in browser and download as **MP3**
-- **No API key required** (needs internet)
+- Upload audio (`mp3, wav, m4a, ogg, flac, webm, mp4`) **or** record from mic
+- 90+ languages incl. **Hindi, Telugu, Tamil, Bengali, Marathi...**
+- Auto language detection with confidence
+- **Translate** any language → English
+- Timestamps per sentence
+- Export as `.txt` or `.srt` subtitles
+- Silence skipping (VAD)
+- Runs locally — **no API key required**, no ffmpeg install needed
 
 ## Setup
 ```bash
@@ -16,35 +18,32 @@ python -m venv venv
 venv\Scripts\activate        # Windows
 source venv/bin/activate     # Mac/Linux
 
-pip install -r requirements.txt 
+pip install -r requirements.txt
 streamlit run app.py
 ```
+> Microphone recording works on `localhost` or HTTPS only (browser security rule).
+
+## Model Sizes
+| Size | Download | Speed (CPU) | Accuracy |
+|------|---------|-------------|----------|
+| tiny | ~75 MB | Very fast | Basic |
+| base | ~145 MB | Fast | Good (default) |
+| small | ~480 MB | Medium | Better — recommended for Indian languages |
+| medium | ~1.5 GB | Slow | Best here |
 
 ## How It Works
-1. Text is split into small sentences (gTTS does this automatically).
-2. Each piece is sent to Google Translate's speech engine.
-3. MP3 audio pieces are joined and returned.
-
-General TTS pipeline: **Text → Normalization → Phonemes → Acoustic model (spectrogram) → Vocoder → Audio waveform**
+1. Audio is converted to a 16 kHz log-Mel spectrogram (a "picture" of sound).
+2. Whisper's **encoder** reads the spectrogram.
+3. Whisper's **decoder** generates text token by token (like a language model).
+4. `faster-whisper` uses CTranslate2 + int8 quantization → ~4× faster than original Whisper on CPU.
 
 ## Tech Stack
 | Part | Tool |
 |------|------|
-| UI | Streamlit |
-| TTS | gTTS (Google Text-to-Speech) |
-
-## Offline Alternative
-Want it without internet? Use `pyttsx3` (uses your OS voices):
-```python
-import pyttsx3
-engine = pyttsx3.init()
-engine.setProperty("rate", 150)
-engine.save_to_file("Hello world", "out.mp3")
-engine.runAndWait()
-```
-For more natural AI voices, look at **Coqui XTTS** or **Piper TTS** (local neural TTS).
+| UI | Streamlit (`st.audio_input` for mic) |
+| Model | Whisper via faster-whisper |
 
 ## Ideas to Extend
-- PDF to audiobook
-- Voice cloning with XTTS
-- Combine with the Voice-to-Text project for a speech translator
+- Speaker diarization (who said what) with `pyannote.audio`
+- Summarize the transcript (combine with the Text Summarizer project!)
+- Live YouTube video transcription
